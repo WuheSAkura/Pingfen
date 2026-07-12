@@ -1,0 +1,26 @@
+node_modules/
+dist/
+dist-server/
+coverage/
+
+# 本地环境配置（保留可提交的示例文件）
+.env
+.env.*
+!.env.example
+
+# 日志与 TypeScript 构建缓存
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# 本地 Prisma SQLite 数据库及其附属文件
+prisma/dev.db*
+
+# 操作系统与编辑器文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

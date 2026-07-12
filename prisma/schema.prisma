@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Room {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  hostTokenHash   String
+  durationSeconds Int      @default(60)
+  seatsLocked     Boolean  @default(false)
+  autoAdvance     Boolean  @default(true)
+  currentRoundId  String?
+  createdAt       DateTime @default(now())
+  entries         Entry[]
+  judges          Judge[]
+  rounds          Round[]
+  auditLogs       AuditLog[]
+}
+
+model Entry {
+  id        String      @id @default(cuid())
+  roomId    String
+  room      Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sequence  Int
+  name      String
+  preScore  Float
+  status    EntryStatus @default(PENDING)
+  rounds    Round[]
+  createdAt DateTime    @default(now())
+  @@unique([roomId, sequence])
+}
+
+model Judge {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  name      String
+  tokenHash String
+  active    Boolean  @default(true)
+  lastSeen  DateTime @default(now())
+  createdAt DateTime @default(now())
+  rounds    RoundJudge[]
+  scores    Score[]
+  revisions ScoreRevision[]
+}
+
+model Round {
+  id             String     @id @default(cuid())
+  roomId         String
+  room           Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  entryId        String
+  entry          Entry      @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  attempt        Int
+  phase          RoundPhase @default(READY)
+  remainingMs    Int?
+  phaseEndsAt    DateTime?
+  finalScore     Float?
+  highRemoved    Float?
+  lowRemoved     Float?
+  resultUntil    DateTime?
+  createdAt      DateTime   @default(now())
+  completedAt    DateTime?
+  judges         RoundJudge[]
+  scores         Score[]
+  revisions      ScoreRevision[]
+  @@unique([entryId, attempt])
+}
+
+model RoundJudge {
+  roundId  String
+  round    Round   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  judgeId  String
+  judge    Judge   @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  excluded Boolean @default(false)
+  @@id([roundId, judgeId])
+}
+
+model Score {
+  id        String   @id @default(cuid())
+  roundId   String
+  round     Round    @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  judgeId   String
+  judge     Judge    @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  value     Float
+  updatedAt DateTime @updatedAt
+  @@unique([roundId, judgeId])
+}
+
+model ScoreRevision {
+  id        String   @id @default(cuid())
+  roundId   String
+  round     Round    @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  judgeId   String
+  judge     Judge    @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  value     Float
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+}
+
+enum EntryStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  SKIPPED
+}
+
+enum RoundPhase {
+  READY
+  COUNTDOWN
+  TIMER
+  PAUSED
+  SCORING
+  RESULT
+  COMPLETED
+}
